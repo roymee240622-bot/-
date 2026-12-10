@@ -232,6 +232,7 @@ tr:last-child td{border-bottom:0}
     <button class="btn ghost sm" id="syncBtn" title="ซิงค์ข้อมูลจากชีต">🔄 ซิงค์</button>
     <button class="btn sm" id="open">จัดการสินค้า (แม่ค้า)</button>
     <button class="btn ghost sm" id="hb">📒 ประวัติการขาย</button>
+    <button class="btn ghost sm" id="rhb">📥 ประวัติเติมสต็อก</button>
   </div>
 </div></header>
 
@@ -440,6 +441,40 @@ tr:last-child td{border-bottom:0}
 <dialog id="sd" style="width:min(380px,calc(100% - 24px))"><div class="dh"><h2 id="sdt">บันทึกการขาย</h2><button class="x" id="sdx" aria-label="ปิด">×</button></div><div class="db"><form id="sf" style="grid-template-columns:1fr"><div class="live" id="sinfo"></div><label>ขายกี่ชิ้น<input id="sqty" type="number" min="1" step="1" value="1" required></label><label>วันที่ขาย<input id="sdate" type="date" required></label><div class="live" id="stot"></div><div class="row"><button class="btn" type="submit">บันทึกการขาย</button></div></form></div></dialog>
 
 <!-- Dialog: ประวัติการขาย -->
+  <!-- Dialog: ประวัติเติมสต็อก -->
+<dialog id="rhd">
+  <div class="dh">
+    <h2>ประวัติการเติมสต็อก</h2>
+    <button class="x" id="rhdx">×</button>
+  </div>
+
+  <div class="db">
+
+    <input id="rhq"
+           type="search"
+           placeholder="🔍 ค้นหาตามชื่อขนม"
+           style="margin-bottom:12px">
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>สินค้า</th>
+            <th class="n">จำนวน</th>
+            <th class="n">ต้นทุน/หน่วย</th>
+            <th class="n">ต้นทุนรวม</th>
+            <th></th>
+          </tr>
+        </thead>
+
+        <tbody id="rhtb"></tbody>
+
+      </table>
+    </div>
+
+  </div>
+</dialog>
 <dialog id="hd"><div class="dh"><h2>ประวัติการขาย</h2><button class="x" id="hdx" aria-label="ปิด">×</button></div><div class="db"><div class="sum" id="hsum"></div><p class="stat" id="hbest"></p><input id="hq" type="search" placeholder="🔍 ค้นหาตามชื่อขนม" aria-label="ค้นหาประวัติ" style="margin-top:12px"><div class="tw"><table><thead><tr><th>วันที่</th><th>ขนม</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">ยอดขาย</th><th class="n">กำไร</th><th></th></tr></thead><tbody id="htb"></tbody></table></div></div></dialog>
 
 <script>
@@ -832,7 +867,49 @@ function drawH(){
   $('htb').innerHTML=list.length?list.map(function(s){var p=(s.price-s.cost)*s.qty;
     return'<tr><td>'+fdate(s.date)+'</td><td>'+s.icon+' '+esc(s.name)+'</td><td class="n">'+s.qty+' '+esc(s.unit)+'</td><td class="n">฿'+baht(s.price)+'</td><td class="n">฿'+baht(s.price*s.qty)+'</td><td class="n '+(p>=0?'good':'bad')+'">฿'+baht(p)+'</td><td class="n"><button class="btn del sm" data-sd="'+esc(s.id)+'">ลบ</button></td></tr>'}).join(''):'<tr><td colspan="7" style="text-align:center;color:var(--mute)">ยังไม่มีประวัติการขาย</td></tr>';
 }
+function drawRestockHistory(){
 
+  var q = ($('rhq').value || '').trim().toLowerCase();
+
+  var list = restocks
+    .filter(function(r){
+      return !q || String(r.name).toLowerCase().indexOf(q) >= 0;
+    })
+    .sort(function(a,b){
+      return a.date < b.date ? 1 : -1;
+    });
+
+  $('rhtb').innerHTML = list.length ?
+
+    list.map(function(r){
+
+      return `
+      <tr>
+        <td>${fdate(r.date)}</td>
+        <td>${esc(r.name)}</td>
+        <td class="n">${r.qty}</td>
+        <td class="n">฿${baht(r.unitCost)}</td>
+        <td class="n">฿${baht(r.totalCost)}</td>
+        <td class="n">
+          <button class="btn del sm"
+            data-rdel="${r.id}">
+            ลบ
+          </button>
+        </td>
+      </tr>
+      `;
+
+    }).join('')
+
+    :
+
+    `<tr>
+      <td colspan="6"
+      style="text-align:center;color:var(--mute)">
+      ยังไม่มีประวัติเติมสต็อก
+      </td>
+    </tr>`;
+}
 function render(){
   renderDashboard();
   renderProducts();
@@ -906,6 +983,16 @@ $('rqty').oninput=$('rcost').oninput=$('rprice').oninput=rlive;
 $('cancel').onclick=reset;
 $('syncBtn').onclick=function(){pull()};
 $('hb').onclick=$('sideOpenHist').onclick=$('dashViewAllSales').onclick=function(){drawH();$('hd').showModal()};
+$('rhb').onclick=function(){
+  drawRestockHistory();
+  $('rhd').showModal();
+};
+
+$('rhdx').onclick=function(){
+  $('rhd').close();
+};
+
+$('rhq').oninput=drawRestockHistory;
 $('hdx').onclick=function(){$('hd').close()};
 $('hq').oninput=drawH;
 $('sdx').onclick=function(){$('sd').close()};
@@ -1059,6 +1146,40 @@ $('htb').onclick=function(e){
       alert('⚠️ ลบรายการขายไม่สำเร็จ: '+err.message);warn(err);
     });
   })();
+};
+$('rhtb').onclick=function(e){
+
+  var id=e.target.getAttribute('data-rdel');
+
+  if(!id) return;
+
+  if(!confirm('ลบประวัติเติมสต็อกนี้ ?'))
+    return;
+
+  call('deleteRestock',null,{
+    id:id
+  })
+  .then(function(){
+
+    restocks=restocks.filter(function(r){
+      return r.id!==id;
+    });
+
+    saveRestocks();
+
+    pull();
+
+    drawRestockHistory();
+
+    setStat('ลบประวัติเติมสต็อกแล้ว');
+
+  })
+  .catch(function(err){
+
+    alert('ลบไม่สำเร็จ : '+err.message);
+
+  });
+
 };
 
 render();
