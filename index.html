@@ -949,19 +949,21 @@ $('rf').onsubmit=function(e){
   var it=find(restockId),addQ=parseInt($('rqty').value,10),newC=parseFloat($('rcost').value),newP=parseFloat($('rprice').value);
   if(!it||!(addQ>0)||isNaN(newC)||newC<0||isNaN(newP)||newP<0)return;
   var rObj={id:String(Date.now()),date:$('rdate').value||ymd(new Date()),itemId:String(it.id),name:it.name,qty:addQ,unitCost:newC,price:newP,totalCost:addQ*newC};
-  var oldQ=Math.max(0,it.stock),oldCost=it.cost,oldPrice=it.price,totalQ=oldQ+addQ;
+  var oldQ=Math.max(0,it.stock),oldCost=it.cost,oldPrice=it.price,oldDate=it.date,totalQ=oldQ+addQ;
   it.stock=totalQ;
   it.cost=+(((oldQ*oldCost)+(addQ*newC))/totalQ).toFixed(4);
   it.price=newP;
+  it.date=rObj.date;
   restocks.push(rObj);saveRestocks();saveLocal();render();$('rd').close();
   setStat('กำลังบันทึกการเติมสต็อก...');
   (function sendRestock(){
     call('restock',null,{restock:rObj}).then(function(d){
-      if(d.item){it.stock=d.item.stock;it.cost=d.item.cost;it.price=d.item.price;saveLocal();render()}
+      if(d.item){it.stock=d.item.stock;it.cost=d.item.cost;it.price=d.item.price}
+saveLocal();render();save();
       setStat('เติมสต็อก '+it.name+' +'+addQ+' '+it.unit+' แล้ว');
     }).catch(function(err){
       if(handleKeyErr(err,sendRestock))return;
-      it.stock=oldQ;it.cost=oldCost;it.price=oldPrice;
+      it.stock=oldQ;it.cost=oldCost;it.price=oldPrice;it.date=oldDate;
       restocks=restocks.filter(function(x){return x.id!==rObj.id});
       saveRestocks();saveLocal();render();
       alert('⚠️ เติมสต็อกไม่สำเร็จ: '+err.message);warn(err);
