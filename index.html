@@ -1107,7 +1107,8 @@ g.addEventListener('pointerout',function(e){
 
 <!-- ===================== โหมดแอปบนมือถือ (App Mode) ===================== -->
 <style id="app-mode">
-html{overscroll-behavior-y:contain;-webkit-text-size-adjust:100%}
+html,body{overscroll-behavior:none}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{-webkit-tap-highlight-color:transparent}
 button{touch-action:manipulation}
 
