@@ -305,7 +305,7 @@ tr:last-child td{border-bottom:0}
         <section class="dash-2col" aria-label="แนวโน้มยอดขายและหมวดหมู่">
           <article class="panel">
             <div class="panel-head">
-              <h2>📈 ยอดขาย & กำไร 7 วันล่าสุด</h2>
+              <h2>📈 ยอดขาย &amp; กำไร 7 วันล่าสุด</h2>
               <span class="panel-note" id="weekSummaryNote"></span>
             </div>
             <div class="chart-wrap">
@@ -443,7 +443,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 /* ===== ตั้งค่า: URL ของ Google Apps Script (ลงท้ายด้วย /exec) ===== */
-var SHEET_URL='https://script.google.com/macros/s/AKfycbxoTmDwUZWxGKF8BLQzcRMwE4BDAbE2OjRuYavoQnwRiWR5MVFokD9nfOgTgyERP0XE/exec';
+var SHEET_URL='https://script.google.com/macros/s/AKfycbyy47YVs79-vZ_Eh_SRAK4KfPWR9ce225akj8Cu2FVdgrjjA3him5lPkLTEUIMt9cRd/exec';
 /* ================================================================== */
 var CACHE='snack-shop-cache-v1';
 var SC='snack-sales-cache-v1';
@@ -454,6 +454,7 @@ var NEW_ITEM_GRACE_DAYS=3;
 var ICONS=['🥜','🌹','🥥','🍯','🍌','🍘','🍮','🍡','🍪','🥮','🍠','🍰'];
 var items=loadLocal(),sales=loadSalesLocal(),cashData=loadCash(),restocks=loadRestocks();
 var filter='ทั้งหมด',editId=null,loaded=false,KEY='';
+try{KEY=sessionStorage.getItem('snack-admin-key')||''}catch(e){}
 var pushing=false,again=false,sellId=null,restockId=null,picId=null,currentPage='dashboard',rankMode='top',pageTimer=null;
 
 function $(i){return document.getElementById(i)}
@@ -481,21 +482,37 @@ function saveCash(){try{localStorage.setItem(CASH_KEY,JSON.stringify(cashData))}
 function saveRestocks(){try{localStorage.setItem(RESTOCK_KEY,JSON.stringify(restocks))}catch(e){}}
 
 /* ติดต่อ Google Apps Script */
-function call(action,payload){
-  return fetch(SHEET_URL,{method:'POST',body:JSON.stringify({key:KEY,action:action,items:payload})})
+function call(action,payload,extra){
+  var body=Object.assign({key:KEY,action:action,items:payload},extra||{});
+  return fetch(SHEET_URL,{method:'POST',body:JSON.stringify(body)})
     .then(function(r){return r.json()})
     .then(function(d){if(d.error)throw new Error(d.error);return d});
+}
+function handleKeyErr(e,retryFn){
+  if(String(e&&e.message||'').indexOf('รหัส')>=0){
+    var k=prompt('กรุณากรอกรหัสแม่ค้าเพื่อบันทึกข้อมูล:');
+    if(k!==null){KEY=k;try{sessionStorage.setItem('snack-admin-key',KEY)}catch(err){}if(retryFn){retryFn();return true}}
+  }
+  return false;
 }
 function pull(){
   setStat('กำลังโหลดข้อมูลจากชีต...');
   return Promise.all([
     call('get'),
-    call('getSales').catch(function(e){return{items:sales,err:e}})
+    call('getSales').catch(function(e){return{items:sales,err:e}}),
+    call('getCash').catch(function(e){return{initial:cashData.initial,moves:cashData.moves,err:e}}),
+    call('getRestocks').catch(function(e){return{items:restocks,err:e}})
   ]).then(function(res){
     items=norm(res[0].items);loaded=true;saveLocal();
     if(res[1]&&!res[1].err){sales=ns(res[1].items);saveS()}
+    if(res[2]&&!res[2].err){
+      cashData={initial:res[2].initial===null||res[2].initial===undefined?null:(+res[2].initial||0),moves:Array.isArray(res[2].moves)?res[2].moves:[]};
+      saveCash();
+    }
+    if(res[3]&&!res[3].err&&Array.isArray(res[3].items)){restocks=res[3].items;saveRestocks()}
     render();
-    setStat(res[1]&&res[1].err?'โหลดสินค้าแล้ว (ประวัติขาย: '+res[1].err.message+')':'ซิงค์ข้อมูลล่าสุดแล้ว',!!(res[1]&&res[1].err));
+    var subErr=(res[1]&&res[1].err)?'ประวัติขาย: '+res[1].err.message:'';
+    setStat(subErr?'โหลดสินค้าแล้ว ('+subErr+')':'ซิงค์ข้อมูลล่าสุดแล้ว',!!subErr);
   }).catch(function(e){
     loaded=true;render();
     setStat('เชื่อมต่อชีตไม่สำเร็จ: '+e.message+(items.length?' (แสดงข้อมูลที่เก็บในเครื่อง)':''),1);
@@ -505,15 +522,14 @@ function push(){
   if(pushing){again=true;return}
   pushing=true;setStat('กำลังบันทึกลง Google Sheets...');
   call('set',items).then(function(){setStat('บันทึกแล้ว')}).catch(function(e){
-    if(String(e.message).indexOf('รหัส')>=0){
-      KEY='';$('dlg').close();
-      alert('รหัสไม่ถูกต้อง ไม่ได้บันทึกข้อมูล');
-      pull();
-    }else setStat('บันทึกลงชีตไม่สำเร็จ: '+e.message,1);
+    if(!handleKeyErr(e,push)){
+      if(String(e.message).indexOf('รหัส')>=0){KEY='';$('dlg').close();alert('รหัสไม่ถูกต้อง ไม่ได้บันทึกข้อมูล');pull()}
+      else setStat('บันทึกลงชีตไม่สำเร็จ: '+e.message,1);
+    }
   }).then(function(){pushing=false;if(again){again=false;push()}});
 }
 function save(){saveLocal();push()}
-function warn(e){setStat('บันทึกประวัติขายลงชีตไม่สำเร็จ: '+e.message,1)}
+function warn(e){setStat('บันทึกข้อมูลลงชีตไม่สำเร็จ: '+e.message,1)}
 
 /* การสลับ 2 หน้าแบบเลื่อน (Dashboard <-> Products) */
 function goPage(target){
@@ -587,7 +603,7 @@ function rlive(){
   }
 }
 
-/* คำนวณตัวเลขการเงินรวม (ใช้ทั้ง Dashboard และ Cash Modal) */
+/* คำนวณตัวเลขการเงินรวม */
 function calcFinance(){
   var allRev=0,allCogs=0,allProf=0;
   sales.forEach(function(s){
@@ -600,7 +616,6 @@ function calcFinance(){
     stockRetail+=i.price*i.stock;
     stockPcs+=i.stock;
   });
-  // ต้นทุนทั้งหมดที่ลงทุนตั้งแต่เริ่มขายมา = ต้นทุนสินค้าที่ขายไปแล้ว + ต้นทุนสต็อกที่เหลืออยู่
   var totalInvested=allCogs+stockCost;
   var cashInMoves=0,cashOutMoves=0;
   cashData.moves.forEach(function(m){
@@ -608,7 +623,6 @@ function calcFinance(){
     else cashOutMoves+=(+m.amt||0);
   });
   var initCap=cashData.initial===null?0:cashData.initial;
-  // เงินสดในมือ = ทุนตั้งต้น + เติมทุนเพิ่ม + ยอดขายรวมทั้งหมด - ต้นทุนทั้งหมดที่ลงทุน - ถอนเงินออก
   var cashOnHand=initCap+cashInMoves+allRev-totalInvested-cashOutMoves;
   return{
     allRev:allRev,allCogs:allCogs,allProf:allProf,
@@ -694,7 +708,7 @@ function renderDashboard(){
     return '<div class="ditem"><div class="ditem-main"><div class="ditem-ico">'+i.icon+'</div><div class="ditem-txt"><div class="ditem-title">'+esc(i.name)+'</div><div class="ditem-sub">'+esc(i.type)+' · ทุน '+money(i.cost)+' · ขาย '+money(i.price)+'</div></div></div><div class="ditem-right"><span class="pill '+(isOut?'bad':'amber')+'">'+(isOut?'หมดแล้ว':'เหลือ '+i.stock+' '+esc(i.unit))+'</span><button class="btn ghost sm" type="button" data-restock="'+i.id+'">เติมสต็อก</button></div></div>';
   }).join('')+(alerts.length>6?'<div class="panel-note" style="text-align:center">และอีก '+(alerts.length-6)+' รายการในหน้าจัดการสินค้า</div>':''):'<div class="empty-box">สต็อกทุกรายการอยู่ในเกณฑ์ปกติ 🎉</div>';
 
-  /* ขนมค้างสต็อก / นิ่งนาน (ไม่รวมสินค้าที่เพิ่งวางขายวันปัจจุบันหรือยังไม่ครบเกณฑ์ NEW_ITEM_GRACE_DAYS) */
+  /* ขนมค้างสต็อก / นิ่งนาน */
   var slow=items.filter(function(i){
     if(i.stock<=0)return false;
     var last=lastSaleByItem[String(i.id)]||'';
@@ -933,14 +947,25 @@ $('rf').onsubmit=function(e){
   e.preventDefault();
   var it=find(restockId),addQ=parseInt($('rqty').value,10),newC=parseFloat($('rcost').value),newP=parseFloat($('rprice').value);
   if(!it||!(addQ>0)||isNaN(newC)||newC<0||isNaN(newP)||newP<0)return;
-  var oldQ=Math.max(0,it.stock),totalQ=oldQ+addQ;
-  var avgCost=+(((oldQ*it.cost)+(addQ*newC))/totalQ).toFixed(4);
+  var rObj={id:String(Date.now()),date:$('rdate').value||ymd(new Date()),itemId:String(it.id),name:it.name,qty:addQ,unitCost:newC,price:newP,totalCost:addQ*newC};
+  var oldQ=Math.max(0,it.stock),oldCost=it.cost,oldPrice=it.price,totalQ=oldQ+addQ;
   it.stock=totalQ;
-  it.cost=avgCost;
+  it.cost=+(((oldQ*oldCost)+(addQ*newC))/totalQ).toFixed(4);
   it.price=newP;
-  restocks.push({id:String(Date.now()),date:$('rdate').value||ymd(new Date()),itemId:String(it.id),name:it.name,qty:addQ,unitCost:newC,totalCost:addQ*newC});
-  saveRestocks();save();render();$('rd').close();
-  setStat('เติมสต็อก '+it.name+' +'+addQ+' '+it.unit+' แล้ว');
+  restocks.push(rObj);saveRestocks();saveLocal();render();$('rd').close();
+  setStat('กำลังบันทึกการเติมสต็อก...');
+  (function sendRestock(){
+    call('restock',null,{restock:rObj}).then(function(d){
+      if(d.item){it.stock=d.item.stock;it.cost=d.item.cost;it.price=d.item.price;saveLocal();render()}
+      setStat('เติมสต็อก '+it.name+' +'+addQ+' '+it.unit+' แล้ว');
+    }).catch(function(err){
+      if(handleKeyErr(err,sendRestock))return;
+      it.stock=oldQ;it.cost=oldCost;it.price=oldPrice;
+      restocks=restocks.filter(function(x){return x.id!==rObj.id});
+      saveRestocks();saveLocal();render();
+      alert('⚠️ เติมสต็อกไม่สำเร็จ: '+err.message);warn(err);
+    });
+  })();
 };
 
 $('cfInit').onsubmit=function(e){
@@ -948,18 +973,34 @@ $('cfInit').onsubmit=function(e){
   var val=$('cInit').value.trim();
   cashData.initial=val===''?null:(parseFloat(val)||0);
   saveCash();render();
+  (function sendInit(){
+    call('setInitCash',null,{amt:cashData.initial}).then(function(){setStat('บันทึกทุนเริ่มต้นแล้ว')}).catch(function(err){
+      if(!handleKeyErr(err,sendInit))warn(err);
+    });
+  })();
 };
 $('cfMove').onsubmit=function(e){
   e.preventDefault();
   var amt=parseFloat($('cAmt').value);if(!(amt>0))return;
-  cashData.moves.push({id:String(Date.now()),date:ymd(new Date()),type:$('cType').value,amt:amt,note:$('cNote').value.trim()});
+  var mv={id:String(Date.now()),date:ymd(new Date()),type:$('cType').value,amt:amt,note:$('cNote').value.trim()};
+  cashData.moves.push(mv);
   saveCash();$('cAmt').value='';$('cNote').value='';render();
+  (function sendMove(){
+    call('addCashMove',null,{move:mv}).then(function(){setStat('บันทึกรายการเงินสดแล้ว')}).catch(function(err){
+      if(!handleKeyErr(err,sendMove))warn(err);
+    });
+  })();
 };
 $('cLogTb').onclick=function(e){
   var id=e.target.getAttribute('data-cdel');if(!id)return;
   if(!confirm('ลบรายการเงินสดนี้?'))return;
   cashData.moves=cashData.moves.filter(function(m){return m.id!==id});
   saveCash();render();
+  (function sendDelMove(){
+    call('deleteCashMove',null,{id:id}).catch(function(err){
+      if(!handleKeyErr(err,sendDelMove))warn(err);
+    });
+  })();
 };
 
 $('tb').onclick=function(e){
@@ -984,17 +1025,37 @@ $('sf').onsubmit=function(e){
   if(!it||!(q>0))return;
   if(q>it.stock){alert('⚠️ ขายเกินสต็อก!\n'+it.name+' เหลือเพียง '+it.stock+' '+it.unit+' แต่กรอก '+q);return}
   var s={id:String(Date.now()),date:$('sdate').value,itemId:String(it.id),name:it.name,icon:it.icon,unit:it.unit,qty:q,price:it.price,cost:it.cost};
-  it.stock-=q;sales.push(s);saveS();save();render();$('sd').close();
-  call('addSale',[s]).then(function(){setStat('บันทึกการขายแล้ว')}).catch(warn);
+  it.stock-=q;sales.push(s);saveS();saveLocal();render();$('sd').close();
+  setStat('กำลังบันทึกการขาย...');
+  (function sendSell(){
+    call('sell',null,{sale:s}).then(function(d){
+      if(d.stock!==undefined){it.stock=d.stock;saveLocal();render()}
+      setStat('บันทึกการขายแล้ว');
+    }).catch(function(err){
+      if(handleKeyErr(err,sendSell))return;
+      it.stock+=q;sales=sales.filter(function(x){return x.id!==s.id});
+      saveS();saveLocal();render();
+      alert('⚠️ บันทึกการขายไม่สำเร็จ: '+err.message);warn(err);
+    });
+  })();
 };
 
 $('htb').onclick=function(e){
   var id=e.target.getAttribute('data-sd');if(!id)return;
   var s=sales.filter(function(x){return x.id===id})[0];if(!s)return;
   if(!confirm('ลบรายการขาย '+s.name+' x'+s.qty+' ? (จะคืนสต็อกให้)'))return;
-  var it=find(s.itemId);if(it){it.stock+=s.qty;save()}
+  var it=find(s.itemId);if(it){it.stock+=s.qty;saveLocal()}
   sales=sales.filter(function(x){return x.id!==id});saveS();render();drawH();
-  call('deleteSale',[{id:id}]).catch(warn);
+  (function sendUnSell(){
+    call('unSell',null,{sale:{id:s.id,itemId:s.itemId,qty:s.qty}}).then(function(){
+      setStat('ลบรายการขายและคืนสต็อกแล้ว');
+    }).catch(function(err){
+      if(handleKeyErr(err,sendUnSell))return;
+      if(it){it.stock-=s.qty;saveLocal()}
+      sales.push(s);saveS();render();drawH();
+      alert('⚠️ ลบรายการขายไม่สำเร็จ: '+err.message);warn(err);
+    });
+  })();
 };
 
 render();
