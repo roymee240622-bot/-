@@ -16,7 +16,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 ::selection{background:var(--ac);color:#2a0d18}
 body{margin:0;background:radial-gradient(circle,rgba(176,32,80,.07) 1px,transparent 1.5px) 0 0/18px 18px,var(--bg);color:var(--ink);font-family:'Prompt','Noto Sans Thai',system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-@media (min-width:769px) and (max-width:1360px){.wrap{padding-right:126px}}
+@media (min-width:769px) and (max-width:1360px){main.wrap{padding-right:126px}}
 
 /* Header */
 header{background:var(--surface);border-bottom:2px dashed var(--line);position:sticky;top:0;z-index:40}
@@ -73,12 +73,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stat{position:relative;z-index:1;margin:0;font-size:.84rem;color:var(--mute);min-height:1.4em}
 
 /* Dashboard Layout */
-.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
-.kpi{background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--g);border-radius:16px;padding:14px 16px;box-shadow:var(--sh);transition:transform .18s}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.kpi{background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--g);border-radius:16px;padding:14px 16px;box-shadow:var(--sh);transition:transform .18s;display:flex;flex-direction:column;justify-content:space-between}
 .kpi:hover{transform:translateY(-2px)}
+.kpi.cash{border-left-color:var(--good);background:linear-gradient(145deg,var(--surface),var(--good-bg))}
+.kpi.invest{border-left-color:var(--amber)}
 .kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--mute);font-weight:500}
 .kpi-val{font-family:'Mitr','Prompt',sans-serif;font-size:1.65rem;font-weight:500;color:var(--gd);line-height:1.25;margin:6px 0 4px}
+.kpi.cash .kpi-val{color:var(--good)}
+.kpi.cash.neg .kpi-val{color:var(--warn)}
 .kpi-sub{font-size:.8rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kpi-act{border:1px solid var(--line);background:var(--surface);color:var(--gd);border-radius:999px;padding:2px 10px;font-size:.74rem;font-weight:500}
+.kpi-act:hover{border-color:var(--g);background:var(--gl)}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:600}
 .pill.good{background:var(--good-bg);color:var(--good)}
 .pill.bad{background:var(--gl);color:var(--warn)}
@@ -179,7 +185,7 @@ form{background:var(--surface);border:2px solid var(--line);border-radius:16px;p
 label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
 input,select{font:inherit;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
 input:focus,select:focus{border-color:var(--g)}
-.live{grid-column:1/-1;font-size:.88rem;color:var(--gd);font-weight:500}
+.live{grid-column:1/-1;font-size:.88rem;color:var(--gd);font-weight:500;line-height:1.5}
 .row{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .tw{overflow-x:auto;margin-top:18px;border:2px solid var(--line);border-radius:14px;background:var(--surface)}
 table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
@@ -189,6 +195,9 @@ tbody tr:hover td{background:var(--bg)}
 td.n,th.n{text-align:right}
 tr:last-child td{border-bottom:0}
 .good{color:var(--good);font-weight:500}.bad{color:var(--warn);font-weight:500}
+.breakdown{background:var(--surface);border:2px dashed var(--line);border-radius:14px;padding:12px 16px;font-size:.86rem;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.breakdown div{display:flex;justify-content:space-between;gap:12px}
+.breakdown .tot{border-top:2px dashed var(--line);margin-top:4px;padding-top:6px;font-weight:600;font-size:.98rem;color:var(--gd)}
 
 /* Fun Effects */
 .fx{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;font-size:1.5rem;will-change:transform}
@@ -266,11 +275,12 @@ tr:last-child td{border-bottom:0}
             <div class="hero-cta">
               <button class="btn" type="button" data-go="products">🛒 เปิดหน้าขายสินค้า →</button>
               <button class="btn ghost" type="button" id="dashAddBtn">➕ เพิ่มขนมใหม่</button>
+              <button class="btn ghost" type="button" id="dashCashBtn">💵 จัดการเงินทุน / เงินสด</button>
             </div>
           </div>
         </section>
 
-        <!-- 4 การ์ดตัวเลขสำคัญ -->
+        <!-- 6 การ์ดตัวเลขสำคัญ (สภาพคล่อง, ต้นทุนลงทุน, ยอดขาย, กำไร, สต็อก) -->
         <section class="kpi-grid" id="dashKpis" aria-label="ตัวเลขสำคัญประจำวัน"></section>
 
         <!-- แถวแจ้งเตือนสำคัญ -->
@@ -285,7 +295,7 @@ tr:last-child td{border-bottom:0}
           <article class="panel">
             <div class="panel-head">
               <h2>🐢 ขนมค้างสต็อก / นิ่งนาน</h2>
-              <span class="panel-note">ยังขายไม่ได้ หรือเงียบเกิน 7 วัน</span>
+              <span class="panel-note">วางขายเกิน 3 วันแล้วยังขายไม่ได้ หรือเงียบเกิน 7 วัน</span>
             </div>
             <div class="dlist" id="dashSlowItems"></div>
           </article>
@@ -361,6 +371,7 @@ tr:last-child td{border-bottom:0}
 </main>
 <footer class="foot">🥜 ขนมบ้านเตชิ · ภารกิจลับสุดยอด: ทำให้ทุกคนยิ้ม</footer>
 
+<!-- Dialog: จัดการสินค้า -->
 <dialog id="dlg" aria-labelledby="dt">
   <div class="dh"><h2 id="dt">จัดการสินค้า</h2><button class="x" id="close" aria-label="ปิด">×</button></div>
   <div class="db">
@@ -385,8 +396,49 @@ tr:last-child td{border-bottom:0}
   </div>
 </dialog>
 
+<!-- Dialog: เติมสต็อก (รองรับต้นทุนล็อตใหม่เปลี่ยนไป + คำนวณต้นทุนเฉลี่ยถ่วงน้ำหนักอัตโนมัติ) -->
+<dialog id="rd" style="width:min(460px,calc(100% - 24px))" aria-labelledby="rdt">
+  <div class="dh"><h2 id="rdt">📥 เติมสต็อก (รับเข้าล็อตใหม่)</h2><button class="x" id="rdx" aria-label="ปิด">×</button></div>
+  <div class="db">
+    <form id="rf" style="grid-template-columns:1fr 1fr">
+      <div class="live" id="rinfo"></div>
+      <label>รับเข้าเพิ่ม (จำนวน)<input id="rqty" type="number" min="1" step="1" value="1" required></label>
+      <label>ต้นทุนล็อตใหม่ (บาท/หน่วย)<input id="rcost" type="number" min="0" step="any" required></label>
+      <label>ราคาขาย (บาท/หน่วย)<input id="rprice" type="number" min="0" step="0.5" required></label>
+      <label>วันที่รับเข้า<input id="rdate" type="date" required></label>
+      <div class="live" id="rlive"></div>
+      <div class="row"><button class="btn" type="submit">บันทึกการเติมสต็อก</button></div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Dialog: จัดการเงินทุน / เงินสดในมือ -->
+<dialog id="cdlg" style="width:min(540px,calc(100% - 24px))" aria-labelledby="cdt">
+  <div class="dh"><h2 id="cdt">💵 เงินสดในมือ &amp; ทุนตั้งต้น</h2><button class="x" id="cdx" aria-label="ปิด">×</button></div>
+  <div class="db">
+    <div class="breakdown" id="cashBreakdown"></div>
+    <form id="cfInit" style="grid-template-columns:1fr auto">
+      <label>เงินทุนเริ่มต้น (บาท)<input id="cInit" type="number" min="0" step="any" placeholder="เช่น 100"></label>
+      <button class="btn" type="submit">บันทึกทุนเริ่มต้น</button>
+      <div class="live" style="font-weight:400;color:var(--mute)">💡 ใส่เงินก้อนแรกที่ถือไว้ก่อนซื้อขนมล็อตแรก (เช่น มีเงิน 100 ซื้อขนม 100 ขายได้ 150 ซื้อเพิ่ม 70 → เงินสดในมือ = 80)</div>
+    </form>
+    <form id="cfMove" style="margin-top:14px;grid-template-columns:1fr 1fr">
+      <label>รายการเพิ่ม/ถอนเงินสด<select id="cType"><option value="in">➕ เติมเงินทุนเข้า</option><option value="out">➖ ถอนเงินออก / เก็บกำไร</option></select></label>
+      <label>จำนวนเงิน (บาท)<input id="cAmt" type="number" min="0.5" step="any" required placeholder="0"></label>
+      <label style="grid-column:1/-1">หมายเหตุ<input id="cNote" placeholder="เช่น เติมทุนซื้อล็อตใหม่ หรือ ถอนกำไรเข้าบัญชี"></label>
+      <div class="row"><button class="btn ghost" type="submit">บันทึกรายการเงินสด</button></div>
+    </form>
+    <div class="tw" id="cLogWrap" style="margin-top:14px"><table>
+      <thead><tr><th>วันที่</th><th>ประเภท</th><th>หมายเหตุ</th><th class="n">จำนวนเงิน</th><th></th></tr></thead>
+      <tbody id="cLogTb"></tbody>
+    </table></div>
+  </div>
+</dialog>
+
+<!-- Dialog: บันทึกการขาย -->
 <dialog id="sd" style="width:min(380px,calc(100% - 24px))"><div class="dh"><h2 id="sdt">บันทึกการขาย</h2><button class="x" id="sdx" aria-label="ปิด">×</button></div><div class="db"><form id="sf" style="grid-template-columns:1fr"><div class="live" id="sinfo"></div><label>ขายกี่ชิ้น<input id="sqty" type="number" min="1" step="1" value="1" required></label><label>วันที่ขาย<input id="sdate" type="date" required></label><div class="live" id="stot"></div><div class="row"><button class="btn" type="submit">บันทึกการขาย</button></div></form></div></dialog>
 
+<!-- Dialog: ประวัติการขาย -->
 <dialog id="hd"><div class="dh"><h2>ประวัติการขาย</h2><button class="x" id="hdx" aria-label="ปิด">×</button></div><div class="db"><div class="sum" id="hsum"></div><p class="stat" id="hbest"></p><input id="hq" type="search" placeholder="🔍 ค้นหาตามชื่อขนม" aria-label="ค้นหาประวัติ" style="margin-top:12px"><div class="tw"><table><thead><tr><th>วันที่</th><th>ขนม</th><th class="n">จำนวน</th><th class="n">ราคา</th><th class="n">ยอดขาย</th><th class="n">กำไร</th><th></th></tr></thead><tbody id="htb"></tbody></table></div></div></dialog>
 
 <script>
@@ -395,10 +447,14 @@ var SHEET_URL='https://script.google.com/macros/s/AKfycbxoTmDwUZWxGKF8BLQzcRMwE4
 /* ================================================================== */
 var CACHE='snack-shop-cache-v1';
 var SC='snack-sales-cache-v1';
+var CASH_KEY='snack-cash-config-v1';
+var RESTOCK_KEY='snack-restocks-v1';
 var LOW_STOCK=5;
+var NEW_ITEM_GRACE_DAYS=3;
 var ICONS=['🥜','🌹','🥥','🍯','🍌','🍘','🍮','🍡','🍪','🥮','🍠','🍰'];
-var items=loadLocal(),sales=loadSalesLocal(),filter='ทั้งหมด',editId=null,loaded=false,KEY='';
-var pushing=false,again=false,sellId=null,picId=null,currentPage='dashboard',rankMode='top',pageTimer=null;
+var items=loadLocal(),sales=loadSalesLocal(),cashData=loadCash(),restocks=loadRestocks();
+var filter='ทั้งหมด',editId=null,loaded=false,KEY='';
+var pushing=false,again=false,sellId=null,restockId=null,picId=null,currentPage='dashboard',rankMode='top',pageTimer=null;
 
 function $(i){return document.getElementById(i)}
 function setStat(t,bad){var el=$('stat');if(!el)return;el.textContent=t;el.style.color=bad?'var(--warn)':'var(--mute)'}
@@ -417,10 +473,14 @@ function norm(a){return (Array.isArray(a)?a:[]).map(function(x,n){return{id:x.id
 function ns(a){return(Array.isArray(a)?a:[]).map(function(s){return{id:String(s.id),date:String(s.date).slice(0,10),itemId:String(s.itemId),name:String(s.name),icon:s.icon||'🍪',unit:s.unit||'ชิ้น',qty:+s.qty||0,price:+s.price||0,cost:+s.cost||0}})}
 function loadLocal(){try{var r=localStorage.getItem(CACHE);if(r){var a=JSON.parse(r);if(Array.isArray(a))return norm(a)}}catch(e){}return []}
 function loadSalesLocal(){try{var r=localStorage.getItem(SC);if(r){var a=JSON.parse(r);if(Array.isArray(a))return ns(a)}}catch(e){}return []}
+function loadCash(){try{var r=localStorage.getItem(CASH_KEY);if(r){var c=JSON.parse(r);return{initial:c.initial===null||c.initial===undefined?null:(+c.initial||0),moves:Array.isArray(c.moves)?c.moves:[]}}}catch(e){}return{initial:null,moves:[]}}
+function loadRestocks(){try{var r=localStorage.getItem(RESTOCK_KEY);if(r){var a=JSON.parse(r);if(Array.isArray(a))return a}}catch(e){}return []}
 function saveLocal(){try{localStorage.setItem(CACHE,JSON.stringify(items))}catch(e){}}
 function saveS(){try{localStorage.setItem(SC,JSON.stringify(sales))}catch(e){}}
+function saveCash(){try{localStorage.setItem(CASH_KEY,JSON.stringify(cashData))}catch(e){}}
+function saveRestocks(){try{localStorage.setItem(RESTOCK_KEY,JSON.stringify(restocks))}catch(e){}}
 
-/* ติดต่อ Google Apps Script (ส่งเป็น text/plain เพื่อไม่ให้ติด CORS preflight) */
+/* ติดต่อ Google Apps Script */
 function call(action,payload){
   return fetch(SHEET_URL,{method:'POST',body:JSON.stringify({key:KEY,action:action,items:payload})})
     .then(function(r){return r.json()})
@@ -493,18 +553,98 @@ function openEditItem(id,focusId){
   if(targetEl){targetEl.focus();if(targetEl.select)targetEl.select()}
 }
 
+/* เปิดหน้าต่างเติมสต็อก (รองรับต้นทุนเปลี่ยน) */
+function openRestock(id){
+  var it=find(id);if(!it)return;
+  restockId=it.id;
+  $('rqty').value=1;
+  $('rcost').value=it.cost;
+  $('rprice').value=it.price;
+  $('rdate').value=ymd(new Date());
+  rlive();
+  $('rd').showModal();
+  $('rcost').select();
+}
+function rlive(){
+  var it=find(restockId);if(!it)return;
+  var addQ=parseInt($('rqty').value,10)||0;
+  var newC=parseFloat($('rcost').value);
+  var newP=parseFloat($('rprice').value);
+  var oldQ=Math.max(0,it.stock);
+  $('rinfo').innerHTML=it.icon+' <b>'+esc(it.name)+'</b> — คงเหลือเดิม '+oldQ+' '+esc(it.unit)+' (ต้นทุนเดิม '+money(it.cost)+'/'+esc(it.unit)+')';
+  if(addQ>0&&!isNaN(newC)&&newC>=0&&!isNaN(newP)){
+    var totalQ=oldQ+addQ;
+    var invest=addQ*newC;
+    var avgCost=(oldQ*it.cost+invest)/totalQ;
+    var unitProf=newP-avgCost;
+    var margin=newP>0?(unitProf/newP*100):0;
+    $('rlive').innerHTML=
+      '💸 ลงทุนซื้อล็อตนี้: <b>'+money(invest)+'</b> (หักจากเงินสดในมือ)<br>'+
+      '📦 สต็อกใหม่รวม: <b>'+totalQ+' '+esc(it.unit)+'</b> · ต้นทุนเฉลี่ยใหม่: <b>'+money(avgCost)+'/'+esc(it.unit)+'</b><br>'+
+      '📈 กำไร/หน่วยใหม่: <b class="'+(unitProf>=0?'good':'bad')+'">'+money(unitProf)+' ('+margin.toFixed(0)+'%)</b>';
+  }else{
+    $('rlive').textContent='กรอกจำนวนและต้นทุนล็อตใหม่ให้ถูกต้อง';
+  }
+}
+
+/* คำนวณตัวเลขการเงินรวม (ใช้ทั้ง Dashboard และ Cash Modal) */
+function calcFinance(){
+  var allRev=0,allCogs=0,allProf=0;
+  sales.forEach(function(s){
+    var rev=s.price*s.qty,cogs=s.cost*s.qty;
+    allRev+=rev;allCogs+=cogs;allProf+=(rev-cogs);
+  });
+  var stockCost=0,stockRetail=0,stockPcs=0;
+  items.forEach(function(i){
+    stockCost+=i.cost*i.stock;
+    stockRetail+=i.price*i.stock;
+    stockPcs+=i.stock;
+  });
+  // ต้นทุนทั้งหมดที่ลงทุนตั้งแต่เริ่มขายมา = ต้นทุนสินค้าที่ขายไปแล้ว + ต้นทุนสต็อกที่เหลืออยู่
+  var totalInvested=allCogs+stockCost;
+  var cashInMoves=0,cashOutMoves=0;
+  cashData.moves.forEach(function(m){
+    if(m.type==='in')cashInMoves+=(+m.amt||0);
+    else cashOutMoves+=(+m.amt||0);
+  });
+  var initCap=cashData.initial===null?0:cashData.initial;
+  // เงินสดในมือ = ทุนตั้งต้น + เติมทุนเพิ่ม + ยอดขายรวมทั้งหมด - ต้นทุนทั้งหมดที่ลงทุน - ถอนเงินออก
+  var cashOnHand=initCap+cashInMoves+allRev-totalInvested-cashOutMoves;
+  return{
+    allRev:allRev,allCogs:allCogs,allProf:allProf,
+    stockCost:stockCost,stockRetail:stockRetail,stockPcs:stockPcs,
+    totalInvested:totalInvested,initCap:initCap,
+    cashInMoves:cashInMoves,cashOutMoves:cashOutMoves,
+    cashOnHand:cashOnHand,hasInit:cashData.initial!==null
+  };
+}
+
+function drawCashModal(){
+  var f=calcFinance();
+  $('cInit').value=cashData.initial===null?'':cashData.initial;
+  $('cashBreakdown').innerHTML=
+    '<div><span>เงินทุนเริ่มต้น</span><span>'+money(f.initCap)+'</span></div>'+
+    (f.cashInMoves>0?'<div><span>+ เติมเงินทุนเข้า</span><span class="good">+'+money(f.cashInMoves)+'</span></div>':'')+
+    '<div><span>+ ยอดขายรวมทั้งหมด</span><span class="good">+'+money(f.allRev)+'</span></div>'+
+    '<div><span>− ต้นทุนทั้งหมดที่ลงทุน (ขายแล้ว '+money(f.allCogs)+' + คงเหลือ '+money(f.stockCost)+')</span><span class="bad">−'+money(f.totalInvested)+'</span></div>'+
+    (f.cashOutMoves>0?'<div><span>− ถอนเงินสดออก</span><span class="bad">−'+money(f.cashOutMoves)+'</span></div>':'')+
+    '<div class="tot"><span>💵 เงินสดในมือตอนนี้</span><span>'+money(f.cashOnHand)+'</span></div>';
+  var logs=cashData.moves.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+  $('cLogTb').innerHTML=logs.length?logs.map(function(m){
+    return '<tr><td>'+fdate(m.date)+'</td><td><span class="pill '+(m.type==='in'?'good':'bad')+'">'+(m.type==='in'?'เติมทุน':'ถอนออก')+'</span></td><td>'+esc(m.note||'-')+'</td><td class="n '+(m.type==='in'?'good':'bad')+'">'+(m.type==='in'?'+':'-')+money(m.amt)+'</td><td class="n"><button class="btn del sm" data-cdel="'+esc(m.id)+'">ลบ</button></td></tr>';
+  }).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--mute)">ยังไม่มีรายการเติมทุนหรือถอนเงิน</td></tr>';
+}
+
 function renderDashboard(){
   var now=new Date(),today=ymd(now),yest=ymd(addDays(now,-1)),monthPrefix=today.slice(0,7);
   var todayRev=0,todayProf=0,todayQty=0,todayBills=0;
   var yestRev=0;
   var monthRev=0,monthProf=0,monthBills=0;
-  var allRev=0,allProf=0;
   var dayMap={},soldByItem={},lastSaleByItem={};
   for(var d=6;d>=0;d--){var key=ymd(addDays(now,-d));dayMap[key]={rev:0,prof:0,qty:0}}
 
   sales.forEach(function(s){
     var rev=s.price*s.qty,prof=(s.price-s.cost)*s.qty;
-    allRev+=rev;allProf+=prof;
     if(s.date===today){todayRev+=rev;todayProf+=prof;todayQty+=s.qty;todayBills++}
     if(s.date===yest){yestRev+=rev}
     if(s.date.slice(0,7)===monthPrefix){monthRev+=rev;monthProf+=prof;monthBills++}
@@ -517,15 +657,13 @@ function renderDashboard(){
     if(!lastSaleByItem[s.itemId]||s.date>lastSaleByItem[s.itemId])lastSaleByItem[s.itemId]=s.date;
   });
 
-  var stockCost=0,stockRetail=0,stockPcs=0,readyCount=0,lowCount=0,outCount=0;
+  var readyCount=0,lowCount=0,outCount=0;
   items.forEach(function(i){
-    stockCost+=i.cost*i.stock;
-    stockRetail+=i.price*i.stock;
-    stockPcs+=i.stock;
     if(i.stock<=0)outCount++;
     else{readyCount++;if(i.stock<=LOW_STOCK)lowCount++}
   });
-  var stockExpProf=stockRetail-stockCost;
+  var fin=calcFinance();
+  var stockExpProf=fin.stockRetail-fin.stockCost;
   var monthMargin=monthRev>0?(monthProf/monthRev*100):0;
   var deltaYest=todayRev-yestRev;
   var yestPill=yestRev===0&&todayRev===0
@@ -536,26 +674,34 @@ function renderDashboard(){
 
   $('navStockBadge').textContent=readyCount;
 
+  var cashHint=!fin.hasInit
+    ?'<span class="pill amber">ยังไม่ได้ตั้งทุนตั้งต้น</span>'
+    :'<span class="pill mute">ทุนเริ่ม '+money(fin.initCap)+'</span>';
+
   $('dashKpis').innerHTML=
+    '<div class="kpi cash'+(fin.cashOnHand<0?' neg':'')+'"><div class="kpi-top"><span>💵 เงินสดในมือ (สภาพคล่อง)</span><button type="button" class="kpi-act" id="openCashInline">⚙️ ตั้งทุน/เติม-ถอน</button></div><div class="kpi-val">'+money(fin.cashOnHand)+'</div><div class="kpi-sub">'+cashHint+'<span class="pill '+(fin.cashOnHand>=0?'good':'bad')+'">'+(fin.cashOnHand>=0?'พร้อมหมุนซื้อของ':'เงินสดติดลบ')+'</span></div></div>'+
+    '<div class="kpi invest"><div class="kpi-top"><span>🏦 ต้นทุนทั้งหมดที่ลงทุน</span><span>ตั้งแต่เริ่มขายมา</span></div><div class="kpi-val">'+money(fin.totalInvested)+'</div><div class="kpi-sub"><span class="pill mute">ขายไปแล้ว '+money(fin.allCogs)+'</span><span class="pill mute">ค้างสต็อก '+money(fin.stockCost)+'</span></div></div>'+
     '<div class="kpi"><div class="kpi-top"><span>💰 ยอดขายวันนี้</span><span>'+todayBills+' บิล · '+todayQty+' ชิ้น</span></div><div class="kpi-val">'+money(todayRev)+'</div><div class="kpi-sub"><span class="pill '+(todayProf>=0?'good':'bad')+'">กำไร '+money(todayProf)+'</span>'+yestPill+'</div></div>'+
     '<div class="kpi"><div class="kpi-top"><span>📅 ยอดขายเดือนนี้</span><span>'+monthBills+' บิล</span></div><div class="kpi-val">'+money(monthRev)+'</div><div class="kpi-sub"><span class="pill '+(monthProf>=0?'good':'bad')+'">กำไร '+money(monthProf)+'</span><span class="pill mute">Margin '+monthMargin.toFixed(0)+'%</span></div></div>'+
-    '<div class="kpi"><div class="kpi-top"><span>🏆 กำไรสะสมทั้งหมด</span><span>'+sales.length+' รายการขาย</span></div><div class="kpi-val" style="color:'+(allProf>=0?'var(--gd)':'var(--warn)')+'">'+money(allProf)+'</div><div class="kpi-sub"><span class="pill mute">ยอดขายรวม '+money(allRev)+'</span></div></div>'+
-    '<div class="kpi"><div class="kpi-top"><span>📦 สต็อกคงเหลือ</span><span>'+readyCount+'/'+items.length+' พร้อมขาย</span></div><div class="kpi-val">'+stockPcs+' ชิ้น</div><div class="kpi-sub"><span class="pill mute">ทุนจม '+money(stockCost)+'</span><span class="pill good">ขายหมด +'+money(stockExpProf)+'</span></div></div>';
+    '<div class="kpi"><div class="kpi-top"><span>🏆 กำไรสะสมทั้งหมด</span><span>'+sales.length+' รายการขาย</span></div><div class="kpi-val" style="color:'+(fin.allProf>=0?'var(--gd)':'var(--warn)')+'">'+money(fin.allProf)+'</div><div class="kpi-sub"><span class="pill mute">ยอดขายรวม '+money(fin.allRev)+'</span></div></div>'+
+    '<div class="kpi"><div class="kpi-top"><span>📦 สต็อกคงเหลือตอนนี้</span><span>'+readyCount+'/'+items.length+' พร้อมขาย</span></div><div class="kpi-val">'+fin.stockPcs+' ชิ้น</div><div class="kpi-sub"><span class="pill mute">มูลค่าทุน '+money(fin.stockCost)+'</span><span class="pill good">ขายหมด +'+money(stockExpProf)+'</span></div></div>';
 
   /* แจ้งเตือนสต็อก */
   $('stockAlertNote').textContent='หมด '+outCount+' · ใกล้หมด '+lowCount+' (≤ '+LOW_STOCK+' ชิ้น)';
   var alerts=items.filter(function(i){return i.stock<=LOW_STOCK}).sort(function(a,b){return a.stock-b.stock});
   $('dashStockAlerts').innerHTML=alerts.length?alerts.slice(0,6).map(function(i){
     var isOut=i.stock<=0;
-    return '<div class="ditem"><div class="ditem-main"><div class="ditem-ico">'+i.icon+'</div><div class="ditem-txt"><div class="ditem-title">'+esc(i.name)+'</div><div class="ditem-sub">'+esc(i.type)+' · ราคา '+money(i.price)+'</div></div></div><div class="ditem-right"><span class="pill '+(isOut?'bad':'amber')+'">'+(isOut?'หมดแล้ว':'เหลือ '+i.stock+' '+esc(i.unit))+'</span><button class="btn ghost sm" type="button" data-restock="'+i.id+'">เติมสต็อก</button></div></div>';
+    return '<div class="ditem"><div class="ditem-main"><div class="ditem-ico">'+i.icon+'</div><div class="ditem-txt"><div class="ditem-title">'+esc(i.name)+'</div><div class="ditem-sub">'+esc(i.type)+' · ทุน '+money(i.cost)+' · ขาย '+money(i.price)+'</div></div></div><div class="ditem-right"><span class="pill '+(isOut?'bad':'amber')+'">'+(isOut?'หมดแล้ว':'เหลือ '+i.stock+' '+esc(i.unit))+'</span><button class="btn ghost sm" type="button" data-restock="'+i.id+'">เติมสต็อก</button></div></div>';
   }).join('')+(alerts.length>6?'<div class="panel-note" style="text-align:center">และอีก '+(alerts.length-6)+' รายการในหน้าจัดการสินค้า</div>':''):'<div class="empty-box">สต็อกทุกรายการอยู่ในเกณฑ์ปกติ 🎉</div>';
 
-  /* ขนมค้างสต็อก / นิ่งนาน */
+  /* ขนมค้างสต็อก / นิ่งนาน (ไม่รวมสินค้าที่เพิ่งวางขายวันปัจจุบันหรือยังไม่ครบเกณฑ์ NEW_ITEM_GRACE_DAYS) */
   var slow=items.filter(function(i){
     if(i.stock<=0)return false;
     var last=lastSaleByItem[String(i.id)]||'';
     if(last)return diffDays(last,today)>=7;
-    return true;
+    if(!i.date)return true;
+    var age=diffDays(i.date,today);
+    return age>0&&age>=NEW_ITEM_GRACE_DAYS;
   }).map(function(i){
     var last=lastSaleByItem[String(i.id)]||'';
     var days=last?diffDays(last,today):(i.date?diffDays(i.date,today):999);
@@ -653,7 +799,7 @@ function renderManager(){
   var tl=items.filter(function(i){return !qq||(i.name+' '+i.type).toLowerCase().indexOf(qq)>=0});
   $('tb').innerHTML=tl.length?tl.map(function(i){
     var p=i.price-i.cost,pc=i.price>0?p/i.price*100:0;
-    return '<tr><td>'+i.icon+' '+esc(i.name)+'</td><td>'+esc(i.type)+'</td><td class="n">฿'+baht(i.price)+'</td><td class="n">฿'+baht(i.cost)+'</td><td class="n '+(p>=0?'good':'bad')+'">฿'+baht(p)+'</td><td class="n '+(p>=0?'good':'bad')+'">'+pc.toFixed(0)+'%</td><td class="n">'+i.stock+' '+esc(i.unit)+'</td><td class="n"><button class="btn sm" data-s="'+i.id+'">ขาย</button> <button class="btn ghost sm" data-e="'+i.id+'">แก้ไข</button> <button class="btn del sm" data-d="'+i.id+'">ลบ</button></td></tr>';
+    return '<tr><td>'+i.icon+' '+esc(i.name)+'</td><td>'+esc(i.type)+'</td><td class="n">฿'+baht(i.price)+'</td><td class="n">฿'+baht(i.cost)+'</td><td class="n '+(p>=0?'good':'bad')+'">฿'+baht(p)+'</td><td class="n '+(p>=0?'good':'bad')+'">'+pc.toFixed(0)+'%</td><td class="n">'+i.stock+' '+esc(i.unit)+'</td><td class="n"><button class="btn sm" data-s="'+i.id+'">ขาย</button> <button class="btn ghost sm" data-restock="'+i.id+'">เติมสต็อก</button> <button class="btn ghost sm" data-e="'+i.id+'">แก้ไข</button> <button class="btn del sm" data-d="'+i.id+'">ลบ</button></td></tr>';
   }).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute)">ยังไม่มีสินค้า เริ่มเพิ่มขนมจากฟอร์มด้านบน</td></tr>';
 }
 
@@ -677,13 +823,14 @@ function render(){
   renderProducts();
   renderManager();
   if($('hd').open)drawH();
+  if($('cdlg').open)drawCashModal();
 }
 
 function live(){
   var p=parseFloat($('price').value),c=parseFloat($('cost').value);
   $('live').textContent=(isNaN(p)||isNaN(c))?'':'กำไรต่อหน่วย ฿'+baht(p-c)+(p>0?' ('+((p-c)/p*100).toFixed(0)+'%)':'');
 }
-function reset(){editId=null;$('f').reset();$('unit').value='ชิ้น';$('stock').value=0;$('icon').selectedIndex=0;$('save').textContent='เพิ่มสินค้า';$('cancel').hidden=true;live()}
+function reset(){editId=null;$('f').reset();$('unit').value='ชิ้น';$('stock').value=0;$('date').value=ymd(new Date());$('icon').selectedIndex=0;$('save').textContent='เพิ่มสินค้า';$('cancel').hidden=true;live()}
 
 function sinfo(){
   var it=find(sellId),q=parseInt($('sqty').value,10)||0;if(!it)return;
@@ -728,14 +875,19 @@ fi.onchange=function(){
 
 /* Event Listeners */
 $('icon').innerHTML=ICONS.map(function(i){return '<option>'+i+'</option>'}).join('');
+$('date').value=ymd(new Date());
 $('chips').onclick=function(e){var t=e.target.getAttribute('data-t');if(t){filter=t;renderProducts()}};
 $('sq').oninput=renderProducts;
 $('hideOut').onchange=renderProducts;
 $('q').oninput=renderManager;
 $('open').onclick=$('sideOpenMgr').onclick=function(){$('dlg').showModal()};
 $('dashAddBtn').onclick=function(){reset();$('dlg').showModal();$('name').focus()};
+$('dashCashBtn').onclick=function(){drawCashModal();$('cdlg').showModal()};
 $('close').onclick=function(){$('dlg').close()};
+$('rdx').onclick=function(){$('rd').close()};
+$('cdx').onclick=function(){$('cdlg').close()};
 $('price').oninput=$('cost').oninput=live;
+$('rqty').oninput=$('rcost').oninput=$('rprice').oninput=rlive;
 $('cancel').onclick=reset;
 $('syncBtn').onclick=function(){pull()};
 $('hb').onclick=$('sideOpenHist').onclick=$('dashViewAllSales').onclick=function(){drawH();$('hd').showModal()};
@@ -745,10 +897,11 @@ $('sdx').onclick=function(){$('sd').close()};
 $('sqty').oninput=sinfo;
 
 document.addEventListener('click',function(e){
+  if(e.target.id==='openCashInline'){drawCashModal();$('cdlg').showModal();return}
   var goBtn=e.target.closest('[data-go]');
   if(goBtn){goPage(goBtn.getAttribute('data-go'));return}
   var rsBtn=e.target.closest('[data-restock]');
-  if(rsBtn){openEditItem(rsBtn.getAttribute('data-restock'),'stock');return}
+  if(rsBtn){openRestock(rsBtn.getAttribute('data-restock'));return}
   var rkBtn=e.target.closest('[data-rank]');
   if(rkBtn){
     rankMode=rkBtn.getAttribute('data-rank');
@@ -769,14 +922,51 @@ $('f').onsubmit=function(e){
   e.preventDefault();
   var o={name:$('name').value.trim(),type:$('type').value.trim(),price:parseFloat($('price').value),cost:parseFloat($('cost').value),unit:$('unit').value.trim()||'ชิ้น',stock:parseInt($('stock').value,10)||0,icon:$('icon').value,date:$('date').value};
   if(editId){items=items.map(function(i){return i.id===editId?Object.assign({id:editId,img:i.img},o):i})}
-  else{o.id=Date.now();items.push(o)}
+  else{
+    o.id=Date.now();items.push(o);
+    if(o.stock>0){restocks.push({id:String(Date.now()),date:o.date||ymd(new Date()),itemId:String(o.id),name:o.name,qty:o.stock,unitCost:o.cost,totalCost:o.stock*o.cost});saveRestocks()}
+  }
   save();reset();render();
+};
+
+$('rf').onsubmit=function(e){
+  e.preventDefault();
+  var it=find(restockId),addQ=parseInt($('rqty').value,10),newC=parseFloat($('rcost').value),newP=parseFloat($('rprice').value);
+  if(!it||!(addQ>0)||isNaN(newC)||newC<0||isNaN(newP)||newP<0)return;
+  var oldQ=Math.max(0,it.stock),totalQ=oldQ+addQ;
+  var avgCost=+(((oldQ*it.cost)+(addQ*newC))/totalQ).toFixed(4);
+  it.stock=totalQ;
+  it.cost=avgCost;
+  it.price=newP;
+  restocks.push({id:String(Date.now()),date:$('rdate').value||ymd(new Date()),itemId:String(it.id),name:it.name,qty:addQ,unitCost:newC,totalCost:addQ*newC});
+  saveRestocks();save();render();$('rd').close();
+  setStat('เติมสต็อก '+it.name+' +'+addQ+' '+it.unit+' แล้ว');
+};
+
+$('cfInit').onsubmit=function(e){
+  e.preventDefault();
+  var val=$('cInit').value.trim();
+  cashData.initial=val===''?null:(parseFloat(val)||0);
+  saveCash();render();
+};
+$('cfMove').onsubmit=function(e){
+  e.preventDefault();
+  var amt=parseFloat($('cAmt').value);if(!(amt>0))return;
+  cashData.moves.push({id:String(Date.now()),date:ymd(new Date()),type:$('cType').value,amt:amt,note:$('cNote').value.trim()});
+  saveCash();$('cAmt').value='';$('cNote').value='';render();
+};
+$('cLogTb').onclick=function(e){
+  var id=e.target.getAttribute('data-cdel');if(!id)return;
+  if(!confirm('ลบรายการเงินสดนี้?'))return;
+  cashData.moves=cashData.moves.filter(function(m){return m.id!==id});
+  saveCash();render();
 };
 
 $('tb').onclick=function(e){
   var d=e.target.getAttribute('data-d'),ed=e.target.getAttribute('data-e');
   if(d){if(!confirm('ลบรายการนี้?'))return;items=items.filter(function(i){return String(i.id)!==d});save();render();return}
   if(ed){openEditItem(ed,'name');return}
+  if(e.target.closest('[data-restock]'))return;
   openSell(e);
 };
 
