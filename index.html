@@ -611,8 +611,6 @@ function openEditItem(id,focusId){
   editId=i.id;$('name').value=i.name;$('type').value=i.type;$('price').value=i.price;$('cost').value=i.cost;$('unit').value=i.unit;$('stock').value=i.stock;$('icon').value=i.icon;$('date').value=i.date||'';
   $('save').textContent='บันทึกการแก้ไข';$('cancel').hidden=false;live();
   $('dlg').showModal();
-  var targetEl=$(focusId||'name');
-  if(targetEl){targetEl.focus();if(targetEl.select)targetEl.select()}
 }
 
 /* เปิดหน้าต่างเติมสต็อก (รองรับต้นทุนเปลี่ยน) */
@@ -624,8 +622,6 @@ function openRestock(id){
   $('rprice').value=it.price;
   $('rdate').value=ymd(new Date());
   rlive();
-  $('rd').showModal();
-  $('rcost').select();
 }
 function rlive(){
   var it=find(restockId);if(!it)return;
@@ -952,7 +948,7 @@ function openSell(e){
   var id=btn.getAttribute('data-s');if(!id)return;
   var it=find(id);if(!it)return;
   if(it.stock<=0){alert('⚠️ '+it.name+' หมดสต็อกแล้ว ไม่สามารถบันทึกการขายได้');return}
-  sellId=id;$('sqty').value=1;$('sdate').value=ymd(new Date());sinfo();$('sd').showModal();$('sqty').select();
+  sellId=id;$('sqty').value=1;$('sdate').value=ymd(new Date());sinfo();$('sd').showModal();
 }
 
 /* อัปโหลดและย่อรูป */
@@ -991,7 +987,7 @@ $('sq').oninput=renderProducts;
 $('hideOut').onchange=renderProducts;
 $('q').oninput=renderManager;
 $('open').onclick=$('sideOpenMgr').onclick=function(){$('dlg').showModal()};
-$('dashAddBtn').onclick=function(){reset();$('dlg').showModal();$('name').focus()};
+$('dashAddBtn').onclick=function(){reset();$('dlg').showModal();};
 $('dashCashBtn').onclick=function(){drawCashModal();$('cdlg').showModal()};
 $('close').onclick=function(){$('dlg').close()};
 $('rdx').onclick=function(){$('rd').close()};
@@ -1520,5 +1516,21 @@ button{touch-action:manipulation}
   }
 }
 </style>
+<script>
+/* มือถือ: เปิดหน้าต่างแล้วไม่โฟกัสช่องกรอก แป้นพิมพ์จะไม่เด้ง ต้องแตะช่องเองก่อน */
+(function(){
+  var M=window.matchMedia('(max-width:768px)');
+  var orig=HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal=function(){
+    orig.call(this);
+    if(M.matches){
+      var el=document.activeElement;
+      if(el&&this.contains(el)&&/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)){
+        el.blur();
+      }
+    }
+  };
+})();
+</script>
 </body>
 </html>
