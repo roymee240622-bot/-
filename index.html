@@ -622,16 +622,7 @@ function openRestock(id){
   $('rprice').value=it.price;
   $('rdate').value=ymd(new Date());
   rlive();
-function openRestock(id){
-  var it=find(id);if(!it)return;
-  restockId=it.id;
-  $('rqty').value=1;
-  $('rcost').value=it.cost;
-  $('rprice').value=it.price;
-  $('rdate').value=ymd(new Date());
-  rlive();
   $('rd').showModal();
-}
 }
 function rlive(){
   var it=find(restockId);if(!it)return;
