@@ -1412,5 +1412,30 @@ button{touch-action:manipulation}
   @keyframes dropin{from{transform:translateY(-24px);opacity:0}}
 }
 </style>
+<style id="desktop-full">
+@media (min-width:769px){
+  /* ขยายเต็มจอ (ทั้งแถบหัวและเนื้อหา) */
+  .wrap{max-width:none;padding-left:clamp(20px,3vw,56px);padding-right:clamp(20px,3vw,56px)}
+  /* เว้นที่ด้านขวาให้เมนูลอย (กว้างประมาณ 110px) */
+  main.wrap{padding-right:calc(clamp(20px,3vw,56px) + 112px)}
+
+  /* การ์ดสินค้าเพิ่มคอลัมน์ตามขนาดจอ */
+  .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+
+  /* ฮีโร่ไม่ให้ดูโล่ง */
+  .hero{padding:34px 40px 30px 46px}
+  .hero h1{max-width:none}
+}
+
+/* จอกว้างมาก: ตัวเลขสำคัญเรียง 6 ใบในแถวเดียว */
+@media (min-width:1600px){
+  .kpi-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* จอกว้างพิเศษ: แผงแดชบอร์ดเรียง 3 คอลัมน์ */
+@media (min-width:1900px){
+  .dash-2col{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
 </body>
 </html>
