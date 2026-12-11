@@ -215,7 +215,13 @@ tr:last-child td{border-bottom:0}
   .side-nav-badge{position:static;min-width:18px;height:18px;font-size:.66rem}
   .side-nav-sep,.side-nav-extra{display:none}
   footer.foot{padding-bottom:84px}
-}
+/* แถบหัวเลื่อนหายไปตามหน้า ไม่ลอยค้าง */
+  header{position:static!important}
+  #rhb{display:none}  /* ปุ่มประวัติเติมสต็อกล้นจอ (ในเมนูล่างมีปุ่มประวัติอยู่แล้ว) */
+
+  /* ซ่อนแถบ scrollbar ด้านขวา */
+  html,body{scrollbar-width:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}}
 @media (max-width:560px){
   .hero{padding:22px 18px 20px 26px}.stamp{position:static;display:inline-block;margin-bottom:10px;transform:rotate(-4deg);font-size:.9rem;animation:none}.dec:nth-of-type(n+4){display:none}
   .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi-val{font-size:1.35rem}
@@ -324,7 +330,7 @@ tr:last-child td{border-bottom:0}
           <article class="panel">
             <div class="panel-head">
               <h2>🍩 สรุปตามชนิดขนม</h2>
-              <span class="panel-note">สัดส่วนยอดขายและสต็อกคงเหลือ</span>
+              <span class="panel-note">100% = ยอดขายทั้งหมดที่ต้องขายได้ (ขายแล้ว + ของที่เหลือ)</span>
             </div>
             <div class="dlist" id="dashCategories"></div>
           </article>
@@ -779,24 +785,32 @@ function renderDashboard(){
     return '<div class="cbar-col'+(isToday?' today':'')+'" data-day="'+k+'" data-rev="'+d.rev+'" data-prof="'+d.prof+'" data-qty="'+d.qty+'"><div class="cbar-val">'+(d.rev>0?money(d.rev):'')+'</div><div class="cbar-pair"><div class="cbar-rev" style="height:'+hRev+'px"></div><div class="cbar-prof" style="height:'+hProf+'px"></div></div><div class="cbar-lbl">'+(isToday?'วันนี้':fshort(k))+'</div></div>';
   }).join('');
 
-  /* สรุปตามชนิดขนม */
+    /* สรุปตามชนิดขนม (100% = ยอดขายทั้งหมดที่ต้องขายได้ = ขายแล้ว + สต็อกคงเหลือ×ราคาขาย) */
   var catMap={};
   items.forEach(function(i){
-    if(!catMap[i.type])catMap[i.type]={type:i.type,count:0,stock:0,rev:0};
-    catMap[i.type].count++;catMap[i.type].stock+=i.stock;
+    if(!catMap[i.type])catMap[i.type]={type:i.type,count:0,stock:0,rev:0,stockVal:0};
+    catMap[i.type].count++;catMap[i.type].stock+=i.stock;catMap[i.type].stockVal+=i.price*i.stock;
   });
   sales.forEach(function(s){
     var it=find(s.itemId);var tp=it?it.type:'อื่นๆ';
-    if(!catMap[tp])catMap[tp]={type:tp,count:0,stock:0,rev:0};
+    if(!catMap[tp])catMap[tp]={type:tp,count:0,stock:0,rev:0,stockVal:0};
     catMap[tp].rev+=s.price*s.qty;
   });
   var cats=Object.keys(catMap).map(function(k){return catMap[k]}).sort(function(a,b){return b.rev-a.rev||b.stock-a.stock});
-  var totalCatRev=cats.reduce(function(acc,c){return acc+c.rev},0);
-  $('dashCategories').innerHTML=cats.length?cats.map(function(c){
-    var pct=totalCatRev>0?(c.rev/totalCatRev*100):0;
-    return '<div class="cat-row"><div class="cat-top"><span><b>'+esc(c.type)+'</b> · '+c.count+' เมนู (เหลือ '+c.stock+' ชิ้น)</span><span><b>'+money(c.rev)+'</b> ('+pct.toFixed(0)+'%)</span></div><div class="cat-bar"><div class="cat-fill" style="width:'+Math.max(pct,c.rev>0?4:0)+'%"></div></div></div>';
-  }).join(''):'<div class="empty-box">ยังไม่มีหมวดหมู่ขนม</div>';
-
+  var sumRev=0,sumStockVal=0;
+  cats.forEach(function(c){sumRev+=c.rev;sumStockVal+=c.stockVal});
+  var sumTarget=sumRev+sumStockVal;
+  var sumPct=sumTarget>0?(sumRev/sumTarget*100):0;
+  var catHtml='';
+  if(cats.length){
+    catHtml+='<div class="cat-row" style="padding-bottom:10px;border-bottom:2px dashed var(--line)"><div class="cat-top"><span><b>🎯 รวมทั้งร้าน</b> (เป้า 100% = '+money(sumTarget)+')</span><span><b>'+money(sumRev)+'</b> ('+sumPct.toFixed(0)+'%)</span></div><div class="cat-bar"><div class="cat-fill" style="width:'+Math.max(sumPct,sumRev>0?4:0)+'%"></div></div><div class="panel-note">ขายแล้ว '+money(sumRev)+' · ยังเหลืออีก '+money(sumStockVal)+' ที่ต้องขายให้หมด</div></div>';
+    catHtml+=cats.map(function(c){
+      var target=c.rev+c.stockVal;
+      var pct=target>0?(c.rev/target*100):0;
+      return '<div class="cat-row"><div class="cat-top"><span><b>'+esc(c.type)+'</b> · '+c.count+' เมนู (เหลือ '+c.stock+' ชิ้น)</span><span><b>'+money(c.rev)+'</b> / '+money(target)+' ('+pct.toFixed(0)+'%)</span></div><div class="cat-bar"><div class="cat-fill" style="width:'+Math.max(pct,c.rev>0?4:0)+'%"></div></div></div>';
+    }).join('');
+  }else catHtml='<div class="empty-box">ยังไม่มีหมวดหมู่ขนม</div>';
+  $('dashCategories').innerHTML=catHtml;
   /* จัดอันดับสินค้า */
   if(rankMode==='top'){
     var tops=Object.keys(soldByItem).map(function(k){return soldByItem[k]}).sort(function(a,b){return b.qty-a.qty||b.rev-a.rev}).slice(0,5);
