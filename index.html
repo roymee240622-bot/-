@@ -1482,5 +1482,43 @@ button{touch-action:manipulation}
   #rhtb td[colspan]{grid-column:1/-1;text-align:center}
 }
 </style>
+<style id="bottom-nav-fix">
+@media (max-width:768px){
+  .side-nav{
+    justify-content:stretch;
+    align-items:stretch;
+    gap:2px;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+  }
+  .side-nav-btn,
+  .side-nav-extra{
+    flex:1 1 0!important;
+    min-width:0;
+    width:20%;
+    padding:6px 0!important;
+    gap:2px;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-size:.68rem;
+    line-height:1.15;
+    white-space:nowrap;
+    overflow:visible;
+  }
+  .side-nav-btn .ico{font-size:1.35rem;line-height:1}
+  .side-nav-btn span:not(.ico):not(.side-nav-badge){
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .side-nav-badge{
+    position:absolute!important;
+    top:0;
+    left:calc(50% + 6px);
+    right:auto!important;
+  }
+}
+</style>
 </body>
 </html>
