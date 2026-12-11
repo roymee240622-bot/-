@@ -259,6 +259,10 @@ tr:last-child td{border-bottom:0}
     <span>จัดการ</span>
   </button>
   <button class="side-nav-btn side-nav-extra" type="button" id="sideOpenHist">
+      <button class="side-nav-btn side-nav-extra" type="button" id="sideOpenRestock">
+    <span class="ico">📥</span>
+    <span>เติมสต็อก</span>
+  </button>
     <span class="ico">📒</span>
     <span>ประวัติ</span>
   </button>
@@ -997,7 +1001,7 @@ $('rqty').oninput=$('rcost').oninput=$('rprice').oninput=rlive;
 $('cancel').onclick=reset;
 $('syncBtn').onclick=function(){pull()};
 $('hb').onclick=$('sideOpenHist').onclick=$('dashViewAllSales').onclick=function(){drawH();$('hd').showModal()};
-$('rhb').onclick=function(){
+$('rhb').onclick=$('sideOpenRestock').onclick=function(){
   drawRestockHistory();
   $('rhd').showModal();
 };
@@ -1435,6 +1439,47 @@ button{touch-action:manipulation}
 /* จอกว้างพิเศษ: แผงแดชบอร์ดเรียง 3 คอลัมน์ */
 @media (min-width:1900px){
   .dash-2col{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+<style id="restock-mobile">
+@media (max-width:768px){
+  /* หน้าต่างประวัติเติมสต็อก เด้งจากด้านล่างเหมือนหน้าต่างประวัติขาย */
+  #rhd{height:92dvh}
+
+  /* ตารางแสดงเป็นการ์ด */
+  #rhd .tw{border:0;background:transparent;overflow:visible;margin-top:12px}
+  #rhd table{display:block;min-width:0}
+  #rhd thead{display:none}
+  #rhd tbody{display:block}
+
+  #rhtb tr{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:2px 12px;
+    background:var(--surface);
+    border:2px solid var(--line);
+    border-radius:14px;
+    padding:10px 12px;
+    margin-bottom:10px
+  }
+  #rhtb td{display:block;padding:2px 0;border:0;white-space:normal;text-align:left}
+  #rhtb tr:hover td{background:transparent}
+
+  /* วันที่ */
+  #rhtb td:nth-child(1){grid-column:1/-1;order:-1;color:var(--mute);font-size:.8rem}
+  /* ชื่อสินค้า */
+  #rhtb td:nth-child(2){grid-column:1/-1;font-weight:600;font-size:1rem;margin-bottom:4px}
+  /* จำนวน / ต้นทุน / รวม */
+  #rhtb td:nth-child(3)::before{content:"จำนวน ";color:var(--mute)}
+  #rhtb td:nth-child(4)::before{content:"ทุน/หน่วย ";color:var(--mute)}
+  #rhtb td:nth-child(5){grid-column:1/-1}
+  #rhtb td:nth-child(5)::before{content:"ต้นทุนรวม ";color:var(--mute)}
+  /* ปุ่มลบ */
+  #rhtb td:nth-child(6){grid-column:1/-1;display:flex;margin-top:8px}
+  #rhtb td:nth-child(6) .btn{flex:1;min-height:40px}
+
+  /* แถวว่าง (ยังไม่มีประวัติ) */
+  #rhtb td[colspan]{grid-column:1/-1;text-align:center}
 }
 </style>
 </body>
