@@ -550,6 +550,11 @@ header.appbar .btn.ghost{backdrop-filter:none}
   .side-nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}
 }
 </style>
+/* สีบรรทัดภารกิจให้อ่านออกทั้งโหมดสว่างและมืด */
+.mission{color:var(--ink)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .mission{color:var(--brass-2)}
+}
 </head>
 
 <body>
